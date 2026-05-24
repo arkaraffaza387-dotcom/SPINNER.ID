@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Roda Sultan: Login Required</title>
+    <title>Roda Sultan: Math Event</title>
     <style>
         /* --- CSS STYLING --- */
         body {
@@ -491,6 +491,60 @@
         }
         .btn-open-item:active { transform: translateY(5px); box-shadow: none; }
 
+        /* MATH EVENT STYLES */
+        .math-header {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        .hearts-display { color: #e74c3c; }
+        .math-question {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 30px 0;
+            color: #2c3e50;
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+            text-align: center;
+        }
+        .math-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.5rem;
+            text-align: center;
+            border: 2px solid #bdc3c7;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .btn-submit-math {
+            width: 100%;
+            padding: 15px;
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-buy-life {
+            background-color: #e67e22;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+
     </style>
 </head>
 <body>
@@ -736,6 +790,32 @@
                 <button class="btn-final-buy" onclick="executePurchase()">BELI</button>
             </div>
         </div>
+
+        <!-- MODAL EVENT MATEMATIKA -->
+        <div id="mathEventModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="exitMathEvent()">&times;</span>
+                <h2 style="color:#8e44ad;">🧠 Event Matematika</h2>
+                <div class="math-header">
+                    <span id="mathHearts" class="hearts-display">❤️❤️❤️</span>
+                    <span style="color:#27ae60;">Hadiah: 500rb Token</span>
+                </div>
+                
+                <div id="mathGameArea">
+                    <div class="math-question" id="mathQuestion">5 x 5 = ?</div>
+                    <input type="number" id="mathAnswer" class="math-input" placeholder="Jawaban...">
+                    <button class="btn-submit-math" onclick="checkMathAnswer()">JAWAB</button>
+                </div>
+
+                <div id="mathGameOver" style="display:none;">
+                    <h3 style="color:red;">NYAWA HABIS! 😭</h3>
+                    <p>Event otomatis berakhir.</p>
+                    <p>Ingin lanjut? Beli Nyawa:</p>
+                    <button class="btn-buy-life" onclick="buyLife()">Beli 1 Nyawa (3jt Token)</button>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <script>
@@ -752,6 +832,10 @@
         let isEventActive = false;
         let isAdminMode = false; // Status Admin
         
+        // Math Event State
+        let mathLives = 3;
+        let currentMathAnswer = 0;
+
         let pendingItemName = "";
         let pendingItemPrice = 0;
         let currentRotation = 0;
@@ -1082,19 +1166,125 @@
                 return;
             }
 
-            isEventActive = !isEventActive;
-            
-            if (isEventActive) {
-                els.eventBtn.innerText = "🔴 Keluar Event";
-                els.eventBtn.classList.add('active');
-                alert("EVENT DIMULAI! Spin GRATIS & Misi Aktif!");
+            // Buka Modal Matematika alih-alih langsung aktif
+            openMathEvent();
+        }
+
+        // --- LOGIKA MATEMATIKA EVENT ---
+        function openMathEvent() {
+            if(mathLives <= 0) {
+                // Jika nyawa 0, tampilkan opsi beli nyawa dulu
+                document.getElementById('mathGameArea').style.display = 'none';
+                document.getElementById('mathGameOver').style.display = 'block';
             } else {
-                els.eventBtn.innerText = "🎲 Ikuti Event";
-                els.eventBtn.classList.remove('active');
-                alert("Anda keluar dari Event. Misi dijeda.");
+                document.getElementById('mathGameArea').style.display = 'block';
+                document.getElementById('mathGameOver').style.display = 'none';
+                generateMathQuestion();
             }
+            document.getElementById('mathEventModal').style.display = 'flex';
+            updateMathUI();
+        }
+
+        function generateMathQuestion() {
+            const isMultiplication = Math.random() > 0.5;
+            let a, b, symbol;
+
+            if (isMultiplication) {
+                // Perkalian: 2-12
+                a = Math.floor(Math.random() * 11) + 2;
+                b = Math.floor(Math.random() * 11) + 2;
+                currentMathAnswer = a * b;
+                symbol = "x";
+            } else {
+                // Pembagian: Hasil bulat
+                b = Math.floor(Math.random() * 10) + 2; // Pembagi 2-11
+                currentMathAnswer = Math.floor(Math.random() * 10) + 2; // Jawaban 2-11
+                a = b * currentMathAnswer; // Angka yang dibagi
+                symbol = ":";
+            }
+
+            document.getElementById('mathQuestion').innerText = `${a} ${symbol} ${b} = ?`;
+            document.getElementById('mathAnswer').value = "";
+            document.getElementById('mathAnswer').focus();
+        }
+
+        function checkMathAnswer() {
+            const userAns = parseInt(document.getElementById('mathAnswer').value);
+            
+            if (isNaN(userAns)) {
+                alert("Masukkan angka!");
+                return;
+            }
+
+            if (userAns === currentMathAnswer) {
+                // BENAR
+                if(!isAdminMode) userTokens += 500000;
+                alert("BENAR! +500.000 Token");
+                // Lanjut soal berikutnya
+                generateMathQuestion();
+            } else {
+                // SALAH
+                mathLives--;
+                alert(`SALAH! Jawaban benar: ${currentMathAnswer}. Nyawa berkurang.`);
+                if (mathLives <= 0) {
+                    // GAME OVER
+                    isEventActive = false; // Paksa keluar event
+                    els.eventBtn.innerText = "🔒 Event Tutup";
+                    els.eventBtn.classList.remove('active');
+                    els.eventBtn.disabled = true;
+                    
+                    document.getElementById('mathGameArea').style.display = 'none';
+                    document.getElementById('mathGameOver').style.display = 'block';
+                } else {
+                    generateMathQuestion();
+                }
+            }
+            updateMathUI();
             updateUI();
         }
+
+        function buyLife() {
+            const cost = 3000000;
+            if (isAdminMode || userTokens >= cost) {
+                if(confirm(`Beli 1 Nyawa seharga ${cost.toLocaleString()} Token?`)) {
+                    if(!isAdminMode) userTokens -= cost;
+                    mathLives = 1; // Tambah 1 nyawa
+                    
+                    // Reset UI
+                    document.getElementById('mathGameArea').style.display = 'block';
+                    document.getElementById('mathGameOver').style.display = 'none';
+                    
+                    // Aktifkan event kembali
+                    isEventActive = true;
+                    els.eventBtn.innerText = "🔴 Keluar Event";
+                    els.eventBtn.classList.add('active');
+                    els.eventBtn.disabled = false;
+                    
+                    generateMathQuestion();
+                    updateMathUI();
+                    updateUI();
+                    alert("Nyawa dibeli! Event dilanjutkan.");
+                }
+            } else {
+                alert("Token tidak cukup untuk membeli nyawa!");
+            }
+        }
+
+        function updateMathUI() {
+            let heartsStr = "";
+            for(let i=0; i<mathLives; i++) heartsStr += "❤️";
+            document.getElementById('mathHearts').innerText = heartsStr;
+        }
+
+        function exitMathEvent() {
+            closeAllModals();
+            // Jika keluar manual, event dianggap tidak aktif (atau bisa dibuat tetap aktif, tapi demi keamanan kita nonaktifkan)
+            isEventActive = false;
+            els.eventBtn.innerText = "🎲 Ikuti Event";
+            els.eventBtn.classList.remove('active');
+            updateUI();
+        }
+
 
         // --- LOGIKA INVENTORY / TAS ---
         function openInventory() {
@@ -1410,3 +1600,4 @@
     </script>
 </body>
 </html>
+
